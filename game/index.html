@@ -1,164 +1,129 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tidebound Atlas — a living open-world island</title>
-<meta name="description" content="Explore a procedural island on foot and by sail: quests, landmarks, weather, day and night, a full chart and a festival to bring home.">
-<link rel="stylesheet" href="./style.css">
+<meta name="description" content="Cross the island of Aurelia on foot and under sail. Light its beacons, race its buoys, learn the names of twelve landmarks, and bring the Festival of Returning Tides home.">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="stage" aria-label="Tidebound Atlas game">
-  <canvas id="world" aria-label="The island of Aurelia. Move with W A S D or arrow keys. Press E to talk and interact, M for the chart, J for the journal, H for help."></canvas>
+<canvas id="gl" aria-label="Tidebound Atlas 3D world"></canvas>
+<div id="vignette"></div>
+<div id="fade"></div>
 
-  <!-- Heads-up display -->
-  <section id="hud" class="hidden" aria-label="Heads-up display">
-    <div id="quest-card" class="panel">
-      <div class="quest-eyebrow"><span id="quest-chapter">Chapter I</span><span id="quest-count">Quest 1 of 6</span></div>
-      <h2 id="quest-title">A Chart for the Keeper</h2>
-      <p id="quest-text">Speak with Harbourmaster Mara at the quay.</p>
-      <div class="quest-meta"><span id="quest-distance">— m</span><span id="quest-timer" class="hidden"></span></div>
-      <div class="progress-track" aria-hidden="true"><div id="quest-progress"></div></div>
-    </div>
-
-    <div id="clock-card" class="panel">
-      <div id="clock-row"><span id="clock-icon" aria-hidden="true">☀</span><strong id="clock-time">16:40</strong><span id="clock-day">Day 1</span></div>
-      <div id="weather-row"><span id="weather-name">Clear skies</span><span aria-hidden="true">·</span><span id="place-name">Port Saffron</span></div>
-      <div id="score-row"><span>✦ <b id="score">0</b></span><span>◈ <b id="shards">0</b>/18</span><span>⚑ <b id="places">0</b>/12</span><span><b id="completion">0%</b> charted</span></div>
-    </div>
-
-    <div id="vitals" class="panel">
-      <div class="vital-label"><span id="mode-label">On foot</span><span id="speed-label"></span></div>
-      <div class="stamina-track" aria-label="Stamina"><div id="stamina-fill"></div></div>
-      <div id="keys-hint">WASD move · Shift sprint · E interact · M chart · J journal</div>
-    </div>
-
-    <div id="minimap-wrap" class="panel">
-      <canvas id="minimap" width="196" height="147" aria-label="Minimap of Aurelia"></canvas>
-      <div id="compass" aria-hidden="true"><span id="compass-strip">W&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;N&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;E&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;S&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;W</span><i></i></div>
-    </div>
-
-    <div id="prompt" class="hidden" role="status"></div>
-    <div id="toast" class="hidden" role="status" aria-live="polite"></div>
-    <div id="banner" class="hidden" aria-live="polite"><small id="banner-small"></small><strong id="banner-big"></strong></div>
-
-    <div id="dialogue" class="panel hidden" role="dialog" aria-label="Conversation">
-      <div id="dialogue-head"><span id="dialogue-face" aria-hidden="true">M</span><div><strong id="dialogue-name">Mara</strong><small id="dialogue-role">Harbourmaster</small></div></div>
-      <p id="dialogue-text"></p>
-      <button id="dialogue-next" type="button">Continue <kbd>Enter</kbd></button>
-    </div>
+<header id="hud" class="hidden">
+  <section id="quest-card" aria-live="polite">
+    <div class="quest-eyebrow"><span id="quest-chapter">Chapter I</span><span id="quest-count">Quest 1 of 6</span></div>
+    <h2 id="quest-title">The Keeper's Chart</h2>
+    <p id="quest-text">Speak with Mara Vane on the quay.</p>
+    <div class="quest-foot"><span id="quest-dist">➤ 42 m</span><div class="bar"><i id="quest-bar"></i></div></div>
   </section>
+  <section id="clock-card">
+    <div class="clock-line"><span id="clock-icon">☀</span><strong id="clock">17:37</strong><span id="day">Day 1</span></div>
+    <div class="clock-sub"><span id="weather">Clear skies</span> · <strong id="place">Port Saffron</strong></div>
+    <div class="clock-stats"><span>✦ <b id="score">0</b></span><span>◆ <b id="shards">0/18</b></span><span>⚑ <b id="found">1/12</b></span><span><b id="charted">4%</b> charted</span></div>
+  </section>
+  <section id="mode-card">
+    <strong id="mode-title">On foot</strong>
+    <div class="bar stamina"><i id="stamina-bar"></i></div>
+    <p id="controls-hint">WASD move · Shift sprint · Space jump · E interact · drag camera · M chart · J journal</p>
+  </section>
+  <section id="minimap-card">
+    <canvas id="minimap" width="208" height="208"></canvas>
+    <div class="compass"><span>N</span><span>E</span><span id="compass-needle">▲</span><span>S</span><span>W</span></div>
+  </section>
+  <div id="prompt" class="hidden"><kbd>E</kbd><span id="prompt-text">Talk</span></div>
+  <div id="toast" class="hidden"></div>
+  <div id="banner" class="hidden"><small id="banner-small">Landmark discovered</small><strong id="banner-big">Port Saffron</strong></div>
+</header>
 
-  <!-- Title -->
-  <section id="title-screen" class="overlay" aria-label="Title screen">
-    <div class="title-inner">
-      <p class="eyebrow">A living island · one chart · six chapters</p>
-      <h1>Tidebound<br><span>Atlas</span></h1>
-      <p class="tagline">Cross Aurelia on foot and under sail. Light its beacons, race its buoys,
-      learn the names of twelve landmarks, and bring the Festival of Returning Tides home.</p>
-      <nav class="menu" aria-label="Main menu">
-        <button id="btn-new" type="button" class="primary">Begin the crossing</button>
-        <button id="btn-continue" type="button" class="hidden">Continue your chart</button>
-        <button id="btn-how" type="button">How to play</button>
-        <button id="btn-settings-title" type="button">Settings</button>
-      </nav>
-      <ul class="title-features">
-        <li>Procedural island, day &amp; night</li><li>Rain, fog and golden hour</li>
-        <li>Sail, sprint and discover</li><li>Quests, races and lore</li>
-      </ul>
+<section id="dialogue" class="hidden" role="dialog" aria-label="Conversation">
+  <div class="dialogue-head"><strong id="dialogue-name">Mara Vane</strong><span id="dialogue-role">harbour keeper</span></div>
+  <p id="dialogue-text"></p>
+  <div class="dialogue-foot"><span id="dialogue-page"></span><button id="dialogue-next">Continue ▸</button></div>
+</section>
+
+<section id="chart-screen" class="overlay hidden" role="dialog" aria-label="Chart of Aurelia">
+  <div class="panel chart-panel">
+    <div class="panel-head"><div><small>The keeper's chart</small><h2>Aurelia, whole and named</h2></div><button class="close" data-close="chart-screen">✕</button></div>
+    <canvas id="bigmap" width="860" height="620"></canvas>
+    <p class="panel-note">Click the chart to set a route. Gold marks your task; teal diamonds are tide shards; flags are landmarks you have named.</p>
+  </div>
+</section>
+
+<section id="journal-screen" class="overlay hidden" role="dialog" aria-label="Journal">
+  <div class="panel">
+    <div class="panel-head"><div><small>Cartographer's journal</small><h2 id="journal-title">The crossing so far</h2></div><button class="close" data-close="journal-screen">✕</button></div>
+    <div id="journal-body"></div>
+  </div>
+</section>
+
+<section id="pause-screen" class="overlay hidden" role="dialog" aria-label="Paused">
+  <div class="panel narrow">
+    <div class="panel-head"><div><small>Tidebound Atlas</small><h2>Paused on the shore</h2></div></div>
+    <label class="setting"><span>Sound</span><input type="checkbox" id="set-sound" checked></label>
+    <label class="setting"><span>Volume</span><input type="range" id="set-volume" min="0" max="100" value="70"></label>
+    <label class="setting"><span>Quality</span>
+      <select id="set-quality"><option value="auto">Auto</option><option value="high">High</option><option value="low">Low</option></select></label>
+    <label class="setting"><span>Reduced motion</span><input type="checkbox" id="set-motion"></label>
+    <label class="setting"><span>Large text</span><input type="checkbox" id="set-text"></label>
+    <div class="button-row">
+      <button id="pause-resume" class="primary">Return to Aurelia</button>
+      <button id="pause-restart">Restart crossing</button>
     </div>
-    <p class="title-foot">Keyboard &amp; mouse · sound on for the shore · progress saves in your browser</p>
-  </section>
+  </div>
+</section>
 
-  <!-- Chart / map -->
-  <section id="map-screen" class="overlay sheet hidden" aria-label="Chart of Aurelia">
-    <header class="sheet-head"><div><p class="eyebrow">The cartographer’s chart</p><h2>Aurelia, whole and named</h2></div>
-      <button class="close-btn" data-close="map" type="button" aria-label="Close chart">✕</button></header>
-    <div class="map-layout">
-      <canvas id="bigmap" width="860" height="645" aria-label="Full chart with landmarks, your route and the quest marker"></canvas>
-      <aside class="map-side">
-        <h3>Legend</h3>
-        <ul class="legend">
-          <li><i class="dot you"></i>You</li><li><i class="dot quest"></i>Quest</li>
-          <li><i class="dot place"></i>Landmark found</li><li><i class="dot shard"></i>Tide shard</li>
-          <li><i class="dot route"></i>Your route</li>
-        </ul>
-        <h3>Charted</h3>
-        <p id="map-stats"></p>
-        <h3>Landmarks</h3>
-        <ol id="map-places"></ol>
-        <p class="hint">Click the chart to set a route. Press M or Esc to return.</p>
-      </aside>
-    </div>
-  </section>
-
-  <!-- Journal -->
-  <section id="journal-screen" class="overlay sheet hidden" aria-label="Journal">
-    <header class="sheet-head"><div><p class="eyebrow">Field journal</p><h2>What the island has told you</h2></div>
-      <button class="close-btn" data-close="journal" type="button" aria-label="Close journal">✕</button></header>
-    <div class="journal-layout">
-      <div><h3>Chapters</h3><ol id="journal-quests"></ol><h3>Achievements</h3><ul id="journal-achievements"></ul></div>
-      <div><h3>Lore of discovered places</h3><div id="journal-lore"></div></div>
-    </div>
-  </section>
-
-  <!-- Pause / help / settings / complete share one sheet -->
-  <section id="pause-screen" class="overlay sheet narrow hidden" aria-label="Pause menu">
-    <p class="eyebrow">The tide waits</p><h2>Paused</h2>
-    <nav class="menu">
-      <button id="btn-resume" type="button" class="primary">Return to Aurelia</button>
-      <button id="btn-map-pause" type="button">Open the chart</button>
-      <button id="btn-journal-pause" type="button">Read the journal</button>
-      <button id="btn-settings-pause" type="button">Settings</button>
-      <button id="btn-restart" type="button">Start a new chart</button>
-    </nav>
-  </section>
-
-  <section id="help-screen" class="overlay sheet hidden" aria-label="How to play">
-    <header class="sheet-head"><div><p class="eyebrow">How to play</p><h2>Cross it your way</h2></div>
-      <button class="close-btn" data-close="help" type="button" aria-label="Close help">✕</button></header>
-    <div class="help-grid">
-      <div><h3>Move</h3><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to walk and steer. <kbd>Shift</kbd> sprints (watch stamina), <kbd>Space</kbd> dashes. Click the world to set a route and walk it; mouse wheel zooms.</p></div>
-      <div><h3>Sail</h3><p>Walk to the little sloop <em>Paper Moon</em> at the quay and press <kbd>E</kbd>. She only floats on water; bring her to a shore or dock and press <kbd>E</kbd> to step ashore.</p></div>
-      <div><h3>Talk &amp; do</h3><p><kbd>E</kbd> talks, lights beacons, takes parcels and reads signs. <kbd>Enter</kbd> advances conversation. <kbd>F</kbd> raises your lantern after dark.</p></div>
-      <div><h3>Chart &amp; journal</h3><p><kbd>M</kbd> opens the full chart, <kbd>J</kbd> the journal of lore and achievements, <kbd>R</kbd> toggles the quest route, <kbd>P</kbd> pauses.</p></div>
-      <div><h3>The goal</h3><p>Finish six chapters, from a keeper’s chart to the Festival of Returning Tides. Shards, shells, landmarks and achievements chart your completion.</p></div>
-      <div><h3>Weather &amp; time</h3><p>Aurelia keeps its own hours: dawn, golden evening, lamp-lit night, rain and sea fog. Some work is easier by lantern light.</p></div>
-    </div>
-  </section>
-
-  <section id="settings-screen" class="overlay sheet narrow hidden" aria-label="Settings">
-    <header class="sheet-head"><div><p class="eyebrow">Settings</p><h2>Make it yours</h2></div>
-      <button class="close-btn" data-close="settings" type="button" aria-label="Close settings">✕</button></header>
-    <form id="settings-form">
-      <label>Sound <input id="set-sound" type="checkbox" checked></label>
-      <label>Volume <input id="set-volume" type="range" min="0" max="100" value="70"></label>
-      <label>Quality
-        <select id="set-quality"><option value="auto">Auto (60 fps)</option><option value="high">High</option><option value="low">Low</option></select></label>
-      <label>Reduced motion <input id="set-motion" type="checkbox"></label>
-      <label>Quest route <input id="set-route" type="checkbox" checked></label>
-      <label>Large text <input id="set-text" type="checkbox"></label>
-    </form>
-    <p class="hint">Settings and progress are stored only in this browser.</p>
-  </section>
-
-  <section id="complete-screen" class="overlay sheet narrow hidden" aria-label="Festival complete">
-    <p class="eyebrow">The Festival of Returning Tides</p>
-    <h2>The island, charted<br>and celebrated</h2>
+<section id="complete-screen" class="overlay hidden" role="dialog" aria-label="Festival complete">
+  <div class="panel narrow centre">
+    <small>The Festival of Returning Tides</small>
+    <h2>The island is charted,<br>and the tide came home.</h2>
     <p id="complete-stats"></p>
-    <div id="complete-stars" aria-label="Festival rating"></div>
-    <nav class="menu">
-      <button id="btn-freeroam" type="button" class="primary">Keep exploring Aurelia</button>
-      <button id="btn-new-after" type="button">Begin a new chart</button>
-    </nav>
-  </section>
+    <div class="button-row centre-row">
+      <button id="complete-roam" class="primary">Keep roaming Aurelia</button>
+      <button id="complete-restart">New crossing</button>
+    </div>
+  </div>
+</section>
 
-  <p id="sr-status" class="sr-only" role="status" aria-live="polite"></p>
+<main id="title-screen">
+  <div class="title-copy">
+    <p class="title-eyebrow">A living island · one chart · six chapters</p>
+    <h1>Tidebound<br><em>Atlas</em></h1>
+    <p class="title-lede">Cross Aurelia on foot and under sail. Light its beacons, race its buoys,
+      learn the names of twelve landmarks, and bring the Festival of Returning Tides home.</p>
+    <nav class="title-menu">
+      <button id="title-start" class="primary big">Begin the crossing</button>
+      <button id="title-how" class="big">How to play</button>
+      <button id="title-settings" class="big">Settings</button>
+    </nav>
+    <ul class="title-features">
+      <li>✦ Procedural island, day &amp; night</li>
+      <li>✦ Rain, fog and golden hour</li>
+      <li>✦ Sail, sprint and discover</li>
+      <li>✦ Quests, races and lore</li>
+    </ul>
+    <p class="title-foot">Keyboard &amp; mouse · sound on for the shore · progress saves in your browser</p>
+  </div>
+  <section id="how-panel" class="panel hidden">
+    <div class="panel-head"><div><small>How to play</small><h2>Crossing Aurelia</h2></div><button class="close" data-close="how-panel">✕</button></div>
+    <ul class="how-list">
+      <li><kbd>W A S D</kbd> walk, <kbd>Shift</kbd> sprint, <kbd>Space</kbd> jump. Drag the mouse to look; scroll to zoom.</li>
+      <li><kbd>E</kbd> talks, boards the sloop <em>Paper Moon</em>, lights beacons and gathers what glows.</li>
+      <li>Follow the gold route and the minimap. <kbd>M</kbd> opens the full chart; click it to set a route.</li>
+      <li><kbd>J</kbd> journal · <kbd>F</kbd> lantern · <kbd>P</kbd> pause. Six chapters end at the Festival.</li>
+    </ul>
+  </section>
 </main>
-<script src="./js/rng.js"></script>
-<script src="./js/world.js"></script>
-<script src="./js/audio.js"></script>
-<script src="./js/render.js"></script>
-<script src="./js/main.js"></script>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/rng.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/builders.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>
