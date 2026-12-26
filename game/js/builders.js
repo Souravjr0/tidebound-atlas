@@ -46,10 +46,27 @@
     var wall = WALLS[Math.floor(rng() * WALLS.length)];
     var roof = ROOFS[Math.floor(rng() * ROOFS.length)];
     g.add(box(w, h, d, wall, 0, h / 2, 0));
-    var roofMesh = cone(Math.max(w, d) * 0.78, 4.6, roof, 0, h + 2.3, 0, 4);
-    roofMesh.rotation.y = Math.PI / 4;
-    roofMesh.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
-    g.add(roofMesh);
+    g.add(box(w + 0.5, 0.7, d + 0.5, 0xb08968, 0, 0.35, 0));       /* stone foot */
+    if (rng() < 0.45) {                                            /* second storey */
+      g.add(box(w * 0.82, 3.6, d * 0.82, wall, 0, h + 1.8, 0));
+      h = h + 3.6;
+    }
+    if (rng() < 0.3) {                                             /* harbour dome */
+      var dome = new THREE.Mesh(new THREE.SphereGeometry(Math.max(w, d) * 0.52, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(roof));
+      dome.position.y = h; dome.castShadow = true; g.add(dome);
+      g.add(ball(0.55, 0xe9c46a, 0, h + Math.max(w, d) * 0.52 + 0.4, 0));
+    } else {
+      var roofMesh = cone(Math.max(w, d) * 0.8, 5.2, roof, 0, h + 2.6, 0, 4);
+      roofMesh.rotation.y = Math.PI / 4;
+      roofMesh.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+      g.add(roofMesh);
+    }
+    var awning = box(w * 0.62, 0.18, 2.6, roof, 0, 3.9, d / 2 + 1.2);  /* striped shop awning */
+    awning.rotation.x = 0.32; g.add(awning);
+    [-w * 0.3, w * 0.3].forEach(function (wx) {                    /* flower boxes */
+      g.add(box(1.9, 0.5, 0.6, 0x7c4f2e, wx, 2.15, d / 2 + 0.35));
+      for (var f = 0; f < 4; f++) g.add(ball(0.3, [0xd64550, 0xf4a7c3, 0xf7d154][f % 3], wx - 0.7 + f * 0.47, 2.55, d / 2 + 0.4));
+    });
     g.add(box(1.1, 3, 1.1, 0x9b6b4f, w * 0.28, h + 3.4, 0));
     g.add(box(1.7, 3.1, 0.24, 0x6b4429, 0, 1.55, d / 2 + 0.1));
     var winMat = new THREE.MeshStandardMaterial({
@@ -71,11 +88,13 @@
     var plots = [
       [-78, 218], [-58, 208], [-34, 210], [-12, 220], [4, 238], [-84, 244],
       [-70, 262], [2, 258], [-24, 196], [-96, 228], [18, 214], [-104, 256],
-      [228, 128], [252, 162], [216, 166], [262, 230], [282, 258]
+      [-64, 232], [-28, 232], [14, 246], [-88, 206], [-6, 200], [30, 228],
+      [-118, 240], [36, 252], [-44, 182], [8, 182],
+      [228, 128], [252, 162], [216, 166], [262, 230], [282, 258], [244, 244]
     ];
     plots.forEach(function (p, i) {
       scene.add(buildHouse(p[0], p[1], Math.atan2(-46 - p[0], 238 - p[1]) + (rng() - 0.5) * 0.5,
-        i > 11 ? 1.08 : 1, rng));
+        i > 21 ? 1.08 : 1, rng));
     });
     /* Market stalls with striped canopies on the square. */
     [[-52, 232], [-38, 230], [-46, 246]].forEach(function (p, i) {
@@ -106,6 +125,55 @@
       g.add(cone(0.95, 0.8, 0x2f3e46, 0, 6.5, 0, 8));
       g.position.set(p[0], groundY(p[0], p[1]), p[1]);
       scene.add(g);
+    });
+    /* Clock tower: the town's hero landmark, visible across the harbour. */
+    var tower = new THREE.Group();
+    tower.add(box(9, 26, 9, 0xf1e3d3, 0, 13, 0));
+    tower.add(box(10.4, 2, 10.4, 0xb08968, 0, 26.8, 0));
+    var clockMat = new THREE.MeshStandardMaterial({ color: 0xf7ead7, emissive: 0xffd27a, emissiveIntensity: 0.25 });
+    refs.lamps.push(clockMat);
+    var face = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 0.4, 20), clockMat);
+    face.rotation.x = Math.PI / 2; face.position.set(0, 22.5, 4.7); tower.add(face);
+    tower.add(box(0.35, 2.6, 0.2, 0x2f3e46, 0, 23.2, 5));
+    var hand = box(0.35, 1.9, 0.2, 0x2f3e46, 0.7, 22.2, 5); hand.rotation.z = -1.1; tower.add(hand);
+    var spire = cone(6.4, 13, 0x2a9d8f, 0, 34.5, 0, 8); tower.add(spire);
+    tower.add(ball(0.8, 0xe9c46a, 0, 41.6, 0));
+    tower.position.set(-46, groundY(-46, 222) - 0.2, 222);
+    scene.add(tower);
+    /* Fountain square with hedges and benches. */
+    var fy = groundY(-46, 240);
+    scene.add(cyl(6.4, 7, 1.5, 0x9aa5ad, -46, fy + 0.7, 240, 16));
+    var pool = cyl(5.6, 5.6, 0.4, 0x2fd4c4, -46, fy + 1.45, 240, 16); scene.add(pool);
+    scene.add(cyl(0.7, 1, 4.6, 0x9aa5ad, -46, fy + 3.4, 240, 10));
+    scene.add(ball(1.15, 0x57c8b4, -46, fy + 6.2, 240));
+    for (var hb = 0; hb < 10; hb++) {
+      var ha = hb / 10 * Math.PI * 2;
+      scene.add(ball(1.7, hb % 2 ? 0x3f8a4c : 0x4c9455, -46 + Math.cos(ha) * 10.5, fy + 1.1, 240 + Math.sin(ha) * 10.5));
+    }
+    /* Festival bunting strung across the square and quay. */
+    [[-70, 232, -22, 232], [-64, 252, -28, 252], [-70, 214, -22, 214], [-58, 266, -34, 266]].forEach(function (line) {
+      var cols = [0xc8553d, 0xe9c46a, 0x2a9d8f, 0xf4a7c3, 0x4361ee];
+      for (var b = 0; b <= 14; b++) {
+        var t = b / 14, bx = line[0] + (line[2] - line[0]) * t, bz = line[1] + (line[3] - line[1]) * t;
+        var by = groundY(bx, bz) + 10.5 - Math.sin(t * Math.PI) * 2.2;
+        var flag = cone(0.85, 1.9, cols[b % 5], bx, by, bz, 4);
+        flag.rotation.x = Math.PI; flag.scale.z = 0.25;
+        scene.add(flag);
+      }
+    });
+    /* Harbour crane and moored rowing boats. */
+    var crane = new THREE.Group();
+    crane.add(box(1.2, 17, 1.2, 0x6b4429, 0, 8.5, 0));
+    var jib = box(0.8, 0.8, 15, 0x6b4429, 0, 16.4, 5.5); jib.rotation.x = -0.22; crane.add(jib);
+    crane.add(box(2.4, 2.4, 2.4, 0xa9744f, 0, 9.5, 11.5));
+    crane.position.set(-64, groundY(-64, 276), 276); crane.rotation.y = 0.5;
+    scene.add(crane);
+    [[-8, 300, 0.4], [-58, 306, -0.3], [16, 318, 1.1], [-96, 296, 0.9]].forEach(function (p) {
+      var rb = new THREE.Group();
+      rb.add(box(3.4, 1.4, 8, [0xc8553d, 0x2a9d8f, 0xe9c46a, 0x4361ee][Math.floor(rng() * 4)], 0, 0.8, 0));
+      rb.add(box(2.8, 0.4, 7, 0xf1e3d3, 0, 1.6, 0));
+      rb.position.set(p[0], 0.1, p[1]); rb.rotation.y = p[2];
+      scene.add(rb);
     });
     /* Dock: planks on posts reaching into the harbour, crates and barrels. */
     var dock = new THREE.Group();
@@ -236,7 +304,7 @@
       scene.add(mesh);
       return mesh;
     }
-    var pines = T.scatter(620, function (x, z, h) {
+    var pines = T.scatter(900, function (x, z, h) {
       return h > 3 && h < 34 && T.slopeAt(x, z) < 0.75 && !T.nearTown(x, z, 6)
         && T.gauss(x, z, 58, -96, 70) < 0.5;
     });
@@ -251,7 +319,7 @@
       if (ember > 0.45 && i % 3 === 0) colour.setHex(0xe9a13b);
       pineCrowns.setColorAt(i, colour);
     });
-    var rounds = T.scatter(340, function (x, z, h) {
+    var rounds = T.scatter(520, function (x, z, h) {
       return h > 2.4 && h < 22 && T.slopeAt(x, z) < 0.55 && !T.nearTown(x, z, 2);
     });
     instanced(new THREE.CylinderGeometry(0.5, 0.8, 5, 7), mat(0x7c4f2e), rounds,
@@ -268,13 +336,13 @@
         : [0x4c9455, 0x5da85f, 0x3f8a4c, 0x86b04c][i % 4]);
       roundCrowns.setColorAt(i, colour);
     });
-    var rocks = T.scatter(240, function (x, z, h) { return h > -1.5 && !T.nearTown(x, z, 0); });
+    var rocks = T.scatter(320, function (x, z, h) { return h > -1.5 && !T.nearTown(x, z, 0); });
     instanced(new THREE.DodecahedronGeometry(1.9, 0), mat(0x8d9299), rocks,
       function (p) {
         dummy.position.set(p.x, p.h + 0.5 * p.s, p.z);
         dummy.rotation.set(p.r, p.r * 2, 0); dummy.scale.set(p.s * 1.4, p.s, p.s * 1.2);
       });
-    var palms = T.scatter(70, function (x, z, h) { return h > 0.8 && h < 4.5 && T.slopeAt(x, z) < 0.4; });
+    var palms = T.scatter(110, function (x, z, h) { return h > 0.8 && h < 4.5 && T.slopeAt(x, z) < 0.4; });
     palms.forEach(function (p) {
       var g = new THREE.Group();
       var trunk = cyl(0.34, 0.55, 9, 0x9b6b4f, 0, 4.5, 0, 7);
@@ -291,7 +359,7 @@
       scene.add(g);
     });
     /* Flower meadows as coloured points of light near paths and town. */
-    var flowers = T.scatter(900, function (x, z, h) {
+    var flowers = T.scatter(1600, function (x, z, h) {
       return h > 2 && h < 18 && T.slopeAt(x, z) < 0.5;
     });
     var fgeo = new THREE.BufferGeometry();
@@ -305,7 +373,17 @@
     fgeo.setAttribute('position', new THREE.BufferAttribute(fpos, 3));
     fgeo.setAttribute('color', new THREE.BufferAttribute(fcol, 3));
     scene.add(new THREE.Points(fgeo, new THREE.PointsMaterial({
-      size: 0.85, vertexColors: true, sizeAttenuation: true })));
+      size: 1.05, vertexColors: true, sizeAttenuation: true })));
+    var tufts = T.scatter(2400, function (x, z, h) {
+      return h > 1.8 && h < 26 && T.slopeAt(x, z) < 0.6 && T.pathDistance(x, z) > 4;
+    });
+    var tuftMesh = instanced(new THREE.ConeGeometry(0.85, 1.9, 5),
+      new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), tufts,
+      function (p) { dummy.position.set(p.x, p.h + 0.8 * p.s, p.z); dummy.rotation.set(0, p.r, 0); dummy.scale.setScalar(p.s); });
+    tufts.forEach(function (p, i) {
+      colour.setHex([0x4c9455, 0x63b04c, 0x86b04c, 0x3f8a4c][i % 4]);
+      tuftMesh.setColorAt(i, colour);
+    });
   }
 
   /* Collectibles, beacons and race buoys — the task made visible. */
@@ -360,6 +438,11 @@
     var hat = cone(0.92, 1.25, hatColour, 0, 5.05, 0, 10);
     g.add(hat);
     g.add(cyl(1.05, 1.05, 0.16, hatColour, 0, 4.5, 0, 12));
+    g.add(box(1.15, 1.7, 0.7, 0x8a5a36, 0, 2.7, -0.95));            /* cartographer's pack */
+    var scroll = cyl(0.22, 0.22, 1.7, 0xf7ead7, 0.45, 3.9, -1, 8); /* rolled chart */
+    scroll.rotation.z = 0.5; g.add(scroll);
+    var feather = cone(0.22, 1.7, 0xc8553d, 0.72, 5.7, 0, 6);      /* hat feather */
+    feather.rotation.z = -0.45; g.add(feather);
     var scarf = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.24, 8, 14), mat(0xf3e5cf));
     scarf.rotation.x = Math.PI / 2; scarf.position.y = 3.62; scarf.castShadow = true;
     g.add(scarf);
@@ -468,6 +551,18 @@
     });
   }
 
+  /* Named landmark labels floating over the world, so a screenshot
+     reads as a charted open world, not anonymous scenery. */
+  function buildLandmarkLabels(scene) {
+    T.LANDMARKS.forEach(function (lm) {
+      if (lm.id === 'port') return;
+      var sprite = nameSprite(lm.name);
+      sprite.scale.set(23, 5.75, 1);
+      sprite.position.set(lm.x, Math.max(groundY(lm.x, lm.z), 0) + 26, lm.z);
+      scene.add(sprite);
+    });
+  }
+
   function buildWorld(scene) {
     scene.add(T.buildTerrainMesh(THREE));
     buildVillage(scene);
@@ -477,6 +572,7 @@
     buildNature(scene);
     buildObjectives(scene);
     buildAmbientBoats(scene);
+    buildLandmarkLabels(scene);
     return refs;
   }
 

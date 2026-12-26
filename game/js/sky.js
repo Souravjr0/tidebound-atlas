@@ -34,11 +34,11 @@
 
   var waterUniforms = {
     time: { value: 0 },
-    shallow: { value: new THREE.Color(0x4fb8ac) },
-    deep: { value: new THREE.Color(0x14586e) },
+    shallow: { value: new THREE.Color(0x2fd4c4) },
+    deep: { value: new THREE.Color(0x0d6e96) },
     sunColour: { value: new THREE.Color(0xffe3ae) },
     sunDirection: { value: new THREE.Vector3(0, 1, 0) },
-    opacity: { value: 0.88 }
+    opacity: { value: 0.93 }
   };
   function buildWater() {
     var geo = new THREE.PlaneGeometry(3600, 3600, 90, 90);
@@ -57,9 +57,9 @@
         'uniform vec3 sunDirection; uniform float time; uniform float opacity;' +
         'varying vec3 vWorld; varying float vWave;' +
         'void main(){ float sparkle = sin(vWorld.x*0.23 + time*1.4 + sin(vWorld.z*0.31)) * sin(vWorld.z*0.27 - time*1.1 + sin(vWorld.x*0.19));' +
-        ' sparkle = smoothstep(0.93, 1.0, sparkle) * 0.34;' +
-        ' float foam = smoothstep(2.6, 2.98, vWave) * 0.16;' +
-        ' vec3 col = mix(deep, shallow, clamp(0.42 + vWave*0.16, 0.0, 1.0));' +
+        ' sparkle = smoothstep(0.88, 1.0, sparkle) * 0.5;' +
+        ' float foam = smoothstep(2.35, 2.98, vWave) * 0.28;' +
+        ' vec3 col = mix(deep, shallow, clamp(0.55 + vWave*0.18, 0.0, 1.0));' +
         ' col += sunColour * sparkle; col = mix(col, vec3(0.96,0.98,0.97), foam);' +
         ' gl_FragColor = vec4(col, opacity); }'
     });
@@ -89,11 +89,11 @@
     var rng = R.make(4242), clouds = [];
     var mat = new THREE.MeshBasicMaterial({
       color: 0xffffff, transparent: true, opacity: 0.9, fog: false });
-    for (var i = 0; i < 26; i++) {
+    for (var i = 0; i < 34; i++) {
       var g = new THREE.Group();
-      var puffs = 4 + Math.floor(rng() * 4);
+      var puffs = 5 + Math.floor(rng() * 5);
       for (var j = 0; j < puffs; j++) {
-        var p = new THREE.Mesh(new THREE.IcosahedronGeometry(9 + rng() * 13, 1), mat);
+        var p = new THREE.Mesh(new THREE.IcosahedronGeometry(12 + rng() * 17, 1), mat);
         p.position.set(j * 13 - puffs * 6 + rng() * 6, rng() * 4, (rng() - 0.5) * 16);
         p.scale.y = 0.42;
         g.add(p);
@@ -193,10 +193,10 @@
     /* hour, top, horizon, sun, sunIntensity, hemiIntensity, fogNear, fogFar */
     [0.0,  0x0a1830, 0x1d3350, 0x9db8e8, 0.16, 0.34, 260, 1500],
     [5.2,  0x16294a, 0x4a4a6e, 0xc9a0c8, 0.22, 0.40, 240, 1450],
-    [6.6,  0x3d6ea8, 0xf6b97e, 0xffc98a, 0.95, 0.55, 320, 1750],
-    [9.0,  0x3d7ab8, 0xcfe4ee, 0xfff0d0, 1.45, 0.72, 420, 2100],
-    [15.5, 0x3574b4, 0xd8e8e2, 0xffeec4, 1.4, 0.7, 420, 2100],
-     [17.6, 0x3f7fc2, 0xf8d9a0, 0xffe0ae, 1.25, 0.72, 380, 1950],
+    [6.6,  0x2b74b8, 0xffc98a, 0xffd09a, 1.05, 0.6, 340, 1850],
+    [9.0,  0x1f7fd0, 0xbfe6f2, 0xfff3d6, 1.55, 0.78, 460, 2300],
+    [15.5, 0x1b78c8, 0xcfe9e4, 0xfff0c8, 1.5, 0.76, 460, 2300],
+     [17.6, 0x2b7fc4, 0xffd9a0, 0xffe2ae, 1.35, 0.74, 400, 2050],
     [18.9, 0x3a5f9e, 0xf6a06a, 0xffb37a, 0.78, 0.56, 320, 1700],
     [20.0, 0x14264a, 0x5c4a72, 0xc9a0c8, 0.2, 0.38, 250, 1450],
     [24.0, 0x0a1830, 0x1d3350, 0x9db8e8, 0.16, 0.34, 260, 1500]
@@ -264,13 +264,13 @@
       waterUniforms.time.value = state.t;
       waterUniforms.sunDirection.value.copy(sunDir);
       waterUniforms.sunColour.value.copy(grade.sun);
-      waterUniforms.shallow.value.setHex(0x3fa7a0).lerp(new THREE.Color(0x14384a), 1 - daylight);
-      waterUniforms.deep.value.setHex(0x14586e).lerp(new THREE.Color(0x081c2c), 1 - daylight);
+      waterUniforms.shallow.value.setHex(0x2fd4c4).lerp(new THREE.Color(0x14384a), 1 - daylight);
+      waterUniforms.deep.value.setHex(0x0d6e96).lerp(new THREE.Color(0x081c2c), 1 - daylight);
       sun.position.copy(focus).addScaledVector(sunDir, 720);
       sun.target.position.copy(focus);
-      sun.intensity = grade.sunI * weather.dim * 2.05;
+      sun.intensity = grade.sunI * weather.dim * 2.35;
       sun.color.copy(grade.sun);
-      hemi.intensity = grade.hemiI * weather.dim * 1.55;
+      hemi.intensity = grade.hemiI * weather.dim * 1.7;
       hemi.color.copy(grade.horizon).lerp(new THREE.Color(0xffffff), 0.35);
       scene.fog.color.copy(grade.horizon);
       scene.fog.near = grade.fogNear * weather.fog;

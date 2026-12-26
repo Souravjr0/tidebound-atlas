@@ -137,7 +137,7 @@
     var w = canvas.width, h = canvas.height;
     /* Minimap window follows the player across the island. */
     var me = state.mode === 'boat' ? state.boat : state.player;
-    var view = 430;                       /* metres across the minimap */
+    var view = 660;                       /* metres across the minimap */
     var scale = chartImage.width / (EXTENT * 2);
     var cx = (me.x + EXTENT) * scale, cy = (me.z + EXTENT) * scale;
     var half = view / 2 * scale;

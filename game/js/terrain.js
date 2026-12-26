@@ -150,10 +150,10 @@
   /* Biome colours, varied on purpose: saffron sand, three greens, ember
      orange, wheat gold, slate rock, summit snow, lake-bed teal. */
   var C = {
-    deep: [0.10, 0.30, 0.36], bed: [0.35, 0.55, 0.48], sand: [0.93, 0.80, 0.55],
-    grass: [0.36, 0.62, 0.30], meadow: [0.52, 0.72, 0.34], pine: [0.20, 0.45, 0.30],
-    ember: [0.82, 0.45, 0.20], wheat: [0.85, 0.68, 0.32], rock: [0.48, 0.47, 0.50],
-    snow: [0.95, 0.96, 0.98], path: [0.78, 0.66, 0.46]
+    deep: [0.06, 0.42, 0.52], bed: [0.30, 0.72, 0.62], sand: [0.92, 0.76, 0.48],
+    grass: [0.18, 0.58, 0.22], meadow: [0.40, 0.76, 0.26], pine: [0.14, 0.48, 0.28],
+    ember: [0.88, 0.46, 0.18], wheat: [0.92, 0.72, 0.30], rock: [0.52, 0.50, 0.54],
+    snow: [0.97, 0.98, 1.0], path: [0.86, 0.72, 0.48]
   };
   function mix3(a, b, t) {
     return [R.lerp(a[0], b[0], t), R.lerp(a[1], b[1], t), R.lerp(a[2], b[2], t)];
@@ -185,7 +185,7 @@
   /* Terrain mesh: one draw call, vertex colours, flat-shaded facets so
      the low-poly style holds at distance. */
   function buildTerrainMesh(THREE) {
-    var seg = 200;
+    var seg = 224;
     var geo = new THREE.PlaneGeometry(WORLD, WORLD, seg, seg);
     geo.rotateX(-Math.PI / 2);
     var pos = geo.attributes.position;

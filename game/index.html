@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tidebound Atlas — a living open-world island</title>
+<title>TIDEBOUND ATLAS — chart a living island on foot, by sloop and by wing: 12 landmarks, 6 chapters, 18 tide shards, 3 beacons, 1 festival</title>
 <meta name="description" content="Cross the island of Aurelia on foot and under sail. Light its beacons, race its buoys, learn the names of twelve landmarks, and bring the Festival of Returning Tides home.">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -13,6 +13,18 @@
 <div id="fade"></div>
 
 <header id="hud" class="hidden">
+  <div id="compass-strip" aria-hidden="true"><div id="compass-track"></div><div id="compass-centre">▼</div></div>
+  <section id="route-card" aria-label="Ways to your task">
+    <div class="route-head">Ways to <strong id="route-dest">your task</strong></div>
+    <div class="route-row"><span>🚶 On foot</span><span class="route-note" id="route-foot-note">by path</span><strong id="route-foot">0:42</strong></div>
+    <div class="route-row"><span>⛵ By sloop</span><span class="route-note">Paper Moon</span><strong id="route-boat">0:21</strong></div>
+    <div class="route-row"><span>🪂 By wing</span><span class="route-note">hold Space falling</span><strong id="route-wing">0:31</strong></div>
+  </section>
+  <div id="stat-chips" aria-hidden="true">
+    <span>📖 <b id="chip-chapters">2/6</b> chapters</span><span>◆ <b id="chip-shards">0/18</b> shards</span>
+    <span>⚑ <b id="chip-places">1/12</b> places named</span><span>🔥 <b id="chip-beacons">0/3</b> beacons</span>
+    <span>🐚 <b id="chip-shells">0/12</b> shells</span><span>🏆 <b id="chip-ach">0/12</b> honours</span>
+  </div>
   <section id="quest-card" aria-live="polite">
     <div class="quest-eyebrow"><span id="quest-chapter">Chapter I</span><span id="quest-count">Quest 1 of 6</span></div>
     <h2 id="quest-title">The Keeper's Chart</h2>
@@ -109,7 +121,7 @@
   <section id="how-panel" class="panel hidden">
     <div class="panel-head"><div><small>How to play</small><h2>Crossing Aurelia</h2></div><button class="close" data-close="how-panel">✕</button></div>
     <ul class="how-list">
-      <li><kbd>W A S D</kbd> walk, <kbd>Shift</kbd> sprint, <kbd>Space</kbd> jump. Drag the mouse to look; scroll to zoom.</li>
+      <li><kbd>W A S D</kbd> walk, <kbd>Shift</kbd> sprint, <kbd>Space</kbd> jump — hold <kbd>Space</kbd> while falling to open your wing and glide. Drag the mouse to look; scroll to zoom.</li>
       <li><kbd>E</kbd> talks, boards the sloop <em>Paper Moon</em>, lights beacons and gathers what glows.</li>
       <li>Follow the gold route and the minimap. <kbd>M</kbd> opens the full chart; click it to set a route.</li>
       <li><kbd>J</kbd> journal · <kbd>F</kbd> lantern · <kbd>P</kbd> pause. Six chapters end at the Festival.</li>

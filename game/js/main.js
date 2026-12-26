@@ -62,14 +62,29 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.22;
+  renderer.toneMappingExposure = 1.27;
   var scene = new THREE.Scene();
-  var camera = new THREE.PerspectiveCamera(55, 1, 0.5, 5200);
+  var camera = new THREE.PerspectiveCamera(58, 1, 0.5, 5200);
   var refs = B.buildWorld(scene);
   var sky = TA.Sky.createSky(scene);
 
-  var playerMesh = B.buildPerson(0xd9a441, 0x2a9d8f);
+  var playerMesh = B.buildPerson(0xd94f30, 0x2a9d8f);
+  playerMesh.scale.setScalar(1.18);
   scene.add(playerMesh);
+  /* The cartographer's wing: a striped hang-glider that opens when
+     Space is held in a fall — Aurelia crossed three ways. */
+  var wingMesh = new THREE.Group();
+  [-1, 1].forEach(function (side) {
+    var panel = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.14, 3.1),
+      new THREE.MeshStandardMaterial({ color: side < 0 ? 0xc8553d : 0xf3e5cf, side: THREE.DoubleSide, roughness: 0.8 }));
+    panel.position.set(side * 3.7, 0, -0.5);
+    panel.rotation.z = side * 0.16; panel.rotation.y = side * -0.22;
+    panel.castShadow = true;
+    wingMesh.add(panel);
+  });
+  wingMesh.position.set(0, 6.4, 0);
+  wingMesh.visible = false;
+  playerMesh.add(wingMesh);
   var lanternLight = new THREE.PointLight(0xffb45e, 0, 46, 1.6);
   scene.add(lanternLight);
   var lanternMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1),
@@ -92,7 +107,7 @@
 
   /* Objective beam and gold route ribbon on the ground. */
   var beam = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.9, 130, 14, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.32,
+    new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.16,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   scene.add(beam);
   var routeLine = null;
@@ -561,9 +576,20 @@
     if (keys.Space && p.y <= floor + 0.05 && !dialogue) {
       p.vy = 10.5; TA.Audio.jump();
     }
-    p.vy -= 30 * dt;
+    /* Wing: hold Space while falling to glide forward on the sea air. */
+    var gliding = keys.Space && p.y > floor + 2.2 && p.vy < 2 && !dialogue;
+    if (gliding) {
+      p.vy = Math.max(p.vy - 30 * dt, -3.1);
+      p.x += Math.sin(p.angle) * 21 * dt;
+      p.z += Math.cos(p.angle) * 21 * dt;
+      p.speed = Math.max(p.speed, 15);
+      if (!p.wingToast) { p.wingToast = true; toast('🪂 Wing open — steer with A/D, release Space to drop.'); }
+    } else {
+      p.vy -= 30 * dt;
+    }
+    wingMesh.visible = gliding;
     p.y += p.vy * dt;
-    if (p.y < floor) { p.y = floor; p.vy = 0; }
+    if (p.y < floor) { p.y = floor; p.vy = 0; wingMesh.visible = false; }
     if (p.speed > 2 && p.y <= floor + 0.1) {
       stepTimer -= dt * p.speed;
       if (stepTimer <= 0) { TA.Audio.step(sprint); stepTimer = 3.4; }
@@ -719,12 +745,72 @@
     ui.shards.textContent = countTaken(state.shardsTaken) + '/18';
     ui.found.textContent = countTaken(state.discovered) + '/12';
     ui.charted.textContent = completionPct() + '%';
-    ui.modeTitle.textContent = state.mode === 'boat' ? 'Under sail — Paper Moon' : 'On foot';
+    ui.modeTitle.textContent = state.mode === 'boat' ? 'Under sail — Paper Moon' : (state.gliding ? 'By wing — gliding' : 'On foot');
     ui.controlsHint.textContent = state.mode === 'boat'
       ? 'W sail · S slow · A/D steer · E step ashore · M chart'
       : 'WASD move · Shift sprint · Space jump · E interact · drag camera · M chart · J journal';
     ui.stamina.style.width = Math.round(state.player.stamina * 100) + '%';
     ui.needle.style.transform = 'rotate(' + Math.round(-state.cam.yaw * 57.3) + 'deg)';
+    updateCompassAndRoutes(me);
+  }
+  /* Compass strip: cardinals and named landmarks slide past as you turn;
+     route card prices the same task three ways — foot, sloop, wing. */
+  var compassTrack = null;
+  function fmtEta(seconds) {
+    var m = Math.floor(seconds / 60), sec = Math.round(seconds % 60);
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+  function updateCompassAndRoutes(me) {
+    if (!compassTrack) compassTrack = document.getElementById('compass-track');
+    if (compassTrack) {
+      var heading = Math.atan2(Math.sin(me.angle), -Math.cos(me.angle));
+      var html = '';
+      [['N', 0], ['NE', Math.PI / 4], ['E', Math.PI / 2], ['SE', 3 * Math.PI / 4],
+       ['S', Math.PI], ['SW', -3 * Math.PI / 4], ['W', -Math.PI / 2], ['NW', -Math.PI / 4]
+      ].forEach(function (c) {
+        var rel = Math.atan2(Math.sin(c[1] - heading), Math.cos(c[1] - heading));
+        if (Math.abs(rel) < 1.25) {
+          html += '<span class="cardinal" style="left:' + (50 + rel / 1.25 * 50) + '%">' + c[0] + '</span>';
+        }
+      });
+      T.LANDMARKS.slice().sort(function (a, b) {
+        return R.dist(me.x, me.z, a.x, a.z) - R.dist(me.x, me.z, b.x, b.z);
+      }).slice(0, 4).forEach(function (lm) {
+        var d = R.dist(me.x, me.z, lm.x, lm.z);
+        if (d > 520 || d < 24) return;
+        var bearing = Math.atan2(lm.x - me.x, -(lm.z - me.z));
+        var rel = Math.atan2(Math.sin(bearing - heading), Math.cos(bearing - heading));
+        if (Math.abs(rel) < 1.25) {
+          html += '<span style="left:' + (50 + rel / 1.25 * 50) + '%">⚑<small>' +
+            lm.name.replace('The ', '') + ' ' + Math.round(d) + 'm</small></span>';
+        }
+      });
+      if (state.questTarget) {
+        var qd = R.dist(me.x, me.z, state.questTarget.x, state.questTarget.z);
+        var qb = Math.atan2(state.questTarget.x - me.x, -(state.questTarget.z - me.z));
+        var qrel = Math.atan2(Math.sin(qb - heading), Math.cos(qb - heading));
+        if (Math.abs(qrel) < 1.25) {
+          html += '<span style="left:' + (50 + qrel / 1.25 * 50) + '%;color:#ffd76a">★<small>' +
+            Math.round(qd) + 'm</small></span>';
+        }
+      }
+      compassTrack.innerHTML = html;
+    }
+    var dest = document.getElementById('route-dest');
+    if (dest && state.questTarget) {
+      var dist = R.dist(me.x, me.z, state.questTarget.x, state.questTarget.z);
+      dest.textContent = state.questTarget.label;
+      document.getElementById('route-foot').textContent = fmtEta(dist / 8.2 + 4);
+      document.getElementById('route-boat').textContent = fmtEta(dist / 19 + 9);
+      document.getElementById('route-wing').textContent = fmtEta(dist / 21 + 6);
+    }
+    var set = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+    set('chip-chapters', Math.min(6, state.questIndex + 1) + '/6');
+    set('chip-shards', countTaken(state.shardsTaken) + '/18');
+    set('chip-places', countTaken(state.discovered) + '/12');
+    set('chip-beacons', state.beaconsLit.filter(Boolean).length + '/3');
+    set('chip-shells', countTaken(state.shellsTaken) + '/12');
+    set('chip-ach', countTaken(state.achievements) + '/12');
   }
 
   /* ---------- world sync and animation ---------- */
@@ -915,18 +1001,18 @@
     if (name === 'cover' || name === 'world') {
       /* Golden-hour overlook: cartographer in frame, town and lighthouse
          below, mountain and sea holding the horizon. */
-      state.hours = 17.62; state.weather = 'clear';
-      state.questIndex = 1;
-      state.shardsTaken = { 0: true, 4: true };
+      state.hours = 10.65; state.weather = 'clear';
+      state.questIndex = 2; state.parcelTimer = 264;
+      state.shardsTaken = { 0: true, 4: true, 1: true, 2: true, 3: true };
       state.discovered = { port: true, lighthouse: true, cove: true, windmill: true };
       state.score = 1450;
-      state.player.x = -24; state.player.z = 292;
-      state.player.angle = Math.PI + 0.35;
-      state.boat.x = 14; state.boat.z = 326; state.boat.angle = 0.7;
-      state.cam = { yaw: 0.58, pitch: 0.24, dist: 40 };
+      state.player.x = -26; state.player.z = 300;
+      state.player.angle = Math.PI + 0.5;
+      state.boat.x = 20; state.boat.z = 322; state.boat.angle = 0.7;
+      state.cam = { yaw: 0.82, pitch: 0.18, dist: 31 };
       var mara = npcs[0]; mara.x = -40; mara.z = 264;
     } else if (name === 'sail') {
-      state.hours = 18.35; state.weather = 'clear';
+      state.hours = 15.1; state.weather = 'clear';
       state.questIndex = 4; state.buoyIndex = 2;
       state.shardsTaken = { 0: true, 1: true, 2: true, 3: true, 4: true };
       state.discovered = { port: true, lighthouse: true, cove: true, gate: true };
@@ -934,9 +1020,10 @@
       state.mode = 'boat';
       state.boat.x = 120; state.boat.z = 352; state.boat.angle = 1.35; state.boat.speed = 17;
       state.player.x = 120; state.player.z = 352;
-      state.cam = { yaw: -0.85, pitch: 0.2, dist: 46 };
+      state.cam = { yaw: -0.85, pitch: 0.17, dist: 40 };
     } else if (name === 'night') {
-      state.hours = 21.65; state.weather = 'rain';
+      state.hours = 20.9; state.weather = 'clear';
+      state.festival = true;
       state.questIndex = 3;
       state.beaconsLit = [true, false, false];
       state.shardsTaken = { 0: true, 1: true, 2: true, 3: true, 4: true, 5: true };
@@ -969,6 +1056,19 @@
       state.score = 9840;
       state.player.x = -46; state.player.z = 252; state.player.angle = Math.PI;
       state.cam = { yaw: 0.15, pitch: 0.3, dist: 34 };
+    } else if (name === 'wing' || name === 'glide') {
+      /* Wing shot: gliding off the Windmill hill over the harbour town,
+         lighthouse and sea beyond — the third way across Aurelia. */
+      state.hours = 16.15; state.weather = 'clear';
+      state.questIndex = 3;
+      state.beaconsLit = [true, false, false];
+      state.shardsTaken = { 0: true, 1: true, 2: true, 3: true, 4: true, 5: true, 6: true };
+      state.discovered = { port: true, lighthouse: true, windmill: true, lake: true, farm: true, choir: true };
+      state.score = 4200;
+      state.player.x = -128; state.player.z = 150;
+      state.player.angle = 0.75; state.player.speed = 21; state.gliding = true;
+      state.boat.x = -24; state.boat.z = 306; state.boat.angle = 0.4;
+      state.cam = { yaw: -2.39, pitch: 0.12, dist: 30 };
     } else if (name === 'title') {
       state.screen = 'title';
       state.hours = 17.55;
@@ -977,6 +1077,10 @@
     }
     syncWorldToState();
     if (name === 'cover' || name === 'world') state.player.y = 1.95;
+    if (name === 'wing' || name === 'glide') {
+      state.player.y = T.heightAt(state.player.x, state.player.z) + 42;
+      wingMesh.visible = true;
+    }
     if (name === 'map' || name === 'chart') showScreen('map');
     updateHud(sky.WEATHER[state.weather].label);
     TA.Hud.drawMinimap(ui.minimap, state);
